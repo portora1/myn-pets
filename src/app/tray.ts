@@ -1,6 +1,10 @@
+import { Menu, nativeImage, Tray } from "electron";
 import { CHARACTER_ORDER, type CharacterId } from "../core/character.ts";
 import { switchCharacter } from "../core/switchCharacter.ts";
-import type { Settings, SettingsRepository } from "../core/settingsRepository.ts";
+import type {
+  Settings,
+  SettingsRepository,
+} from "../core/settingsRepository.ts";
 
 const LABELS: Record<CharacterId, string> = {
   cat: "Cat",
@@ -8,66 +12,55 @@ const LABELS: Record<CharacterId, string> = {
   chinchilla: "Chinchilla",
 };
 
-const TRAY_ICON_URL = new URL(
-  "../../public/assets/tray-icon.png",
-  import.meta.url,
-);
+export interface TrayOptions {
+  iconPath: string;
+  repo: SettingsRepository;
+  initial: Settings;
+  onSwitch: (character: CharacterId) => void;
+  onOpenSettings: () => void;
+}
 
 export function buildTray(
-  repo: SettingsRepository,
-  initial: Settings,
-  onSwitch: (character: CharacterId) => void,
-  onOpenSettings: () => void,
-): Deno.Tray {
-  const tray = new Deno.Tray();
+  { iconPath, repo, initial, onSwitch, onOpenSettings }: TrayOptions,
+): Tray {
   let current = initial;
 
-  // tray-icon.pngがまだ無くても起動できるようにしておく(後で public/assets/tray-icon.png を追加してください)
-  Deno.readFile(TRAY_ICON_URL)
-    .then((icon) => tray.setIcon(icon))
-    .catch(() => {
-      console.warn(
-        "[tray] public/assets/tray-icon.png が見つかりません。アイコン未設定のまま起動します。",
-      );
-    });
+  const source = nativeImage.createFromPath(iconPath);
+  let tray: Tray;
+  if (source.isEmpty()) {
+    // アイコン画像が見つからない場合でも、メニューバーに文字で出して操作できるようにする
+    console.warn(`[tray] アイコンが見つかりません: ${iconPath}`);
+    tray = new Tray(nativeImage.createEmpty());
+    tray.setTitle("MYN");
+  } else {
+    // Retina向けに2倍サイズ(36px)で作り、18ptとして表示する
+    const scaled = source.resize({ width: 36, height: 36, quality: "best" });
+    tray = new Tray(
+      nativeImage.createFromBuffer(scaled.toPNG(), { scaleFactor: 2.0 }),
+    );
+  }
+  tray.setToolTip("MYN Pets");
 
-  tray.setTooltip("MYN Pets");
-
-  const render = () => {
-    tray.setMenu([
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
       ...CHARACTER_ORDER.map((id) => ({
-        item: {
-          label: `${id === current.character ? "✓ " : "   "}${LABELS[id]}`,
-          id,
-          enabled: true,
+        label: LABELS[id],
+        type: "radio" as const,
+        checked: id === current.character,
+        click: async () => {
+          try {
+            current = await switchCharacter(repo, current, id);
+            onSwitch(id);
+          } catch (err) {
+            console.error("[tray] キャラクターの切り替えに失敗しました:", err);
+          }
         },
       })),
-      "separator",
-      { item: { label: "設定...", id: "settings", enabled: true } },
-      { item: { label: "終了", id: "quit", enabled: true } },
-    ] as Deno.MenuItem[]);
-  };
-
-  render();
-
-  tray.addEventListener("menuclick", async (e) => {
-    const id = (e as CustomEvent<{ id?: string }>).detail?.id;
-
-    if (id === "quit") {
-      Deno.exit(0);
-    }
-
-    if (id === "settings") {
-      onOpenSettings();
-      return;
-    }
-
-    if (id === "cat" || id === "dog" || id === "chinchilla") {
-      current = await switchCharacter(repo, current, id);
-      render();
-      onSwitch(id);
-    }
-  });
+      { type: "separator" as const },
+      { label: "設定...", click: onOpenSettings },
+      { label: "終了", role: "quit" as const },
+    ]),
+  );
 
   return tray;
 }

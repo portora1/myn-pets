@@ -1,0 +1,41 @@
+{
+  "name": "myn-pets",
+  "version": "0.1.0",
+  "description": "MYN Pets (Mellow Your Nook) - お気に入りの空間を、もっと心地よく。",
+  "author": "Mori",
+  "license": "MIT",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "esbuild src/main.ts src/preload.ts --bundle --platform=node --format=cjs --external:electron --outdir=dist",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc --noEmit",
+    "pack": "npm run build && electron-builder --dir",
+    "dist": "npm run build && electron-builder --mac"
+  },
+  "build": {
+    "appId": "com.portora1.mynpets",
+    "productName": "MYN Pets",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "public/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.entertainment",
+      "target": [
+        "dmg"
+      ]
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "electron": "^45.0.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}
