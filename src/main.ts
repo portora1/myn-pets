@@ -3,6 +3,7 @@ import * as path from "node:path";
 import { JsonSettingsRepository } from "./app/jsonSettings.ts";
 import { buildTray } from "./app/tray.ts";
 import { createMainWindow } from "./app/window.ts";
+import { createMotionState, isMotionEventType } from "./core/motion.ts";
 
 // Trayはガベージコレクションで消えないよう、モジュールスコープで保持する
 let tray: Tray | null = null;
@@ -18,6 +19,22 @@ void app.whenReady().then(async () => {
   ipcMain.handle("character:get", () => settings.character);
 
   const win = createMainWindow();
+
+  const motion = createMotionState((newMotion) => 
+    win.webContents.send("motion:changed", newMotion),
+  );
+  ipcMain.handle("motion:get", () => motion.current());
+
+  ipcMain.on("motion:event", (_e, type: unknown) => {
+    if (isMotionEventType(type)) motion.dispatch({ type });
+  });
+
+  ipcMain.on("window:moveBy", (_e, dx: unknown, dy: unknown) => {
+    if (typeof dx !== "number" || typeof dy !== "number") return;
+    if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+    const [x, y] = win.getPosition();
+    win.setPosition(x + Math.round(dx), y + Math.round(dy));
+  });
 
   tray = buildTray({
     iconPath: path.join(__dirname, "..", "public", "assets", "tray-icon.png"),

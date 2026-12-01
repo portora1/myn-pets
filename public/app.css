@@ -9,9 +9,6 @@ html, body {
 .stage {
   width: 100px;
   height: 100px;
-  /* 画像(ウィンドウ全体)をつかんで動かせるようにする。
-     注意: この領域の上ではクリック等のマウスイベントがJSに届かない */
-  -webkit-app-region: drag;
   user-select: none;
 }
 
@@ -34,3 +31,6 @@ html, body {
   from { background-position: 0 0; }
   to   { background-position: calc(var(--frame-count) * -100px) 0; }
 }
+
+body[data-motion="walk"] .sprite { translate: 0 -6px; }
+body[data-motion="drag"] .sprite { transform: rotate(-8deg); }

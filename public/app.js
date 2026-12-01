@@ -1,38 +1,105 @@
 (function () {
   const CHARACTERS = ["cat", "dog", "chinchilla"];
+  const MOTIONS = ["idle", "walk", "drag"];
 
-  // 本番素材のコマ数が決まったら、ここの数字だけ更新すればアニメーションになる
-  // (今はどれも1コマ=静止画)
+  // 画像(スプライトシート)ができている動きだけ、コマ数を書く。
+  // 書いていない動きは idle の画像で代用する。
+  // 新しい画像が届いたら、ここに「動き: コマ数」を足せば使われる。
   const FRAME_COUNTS = {
-    cat: { idle: 2, walk: 1, sit: 1, drag: 1 },
-    dog: { idle: 1, walk: 1, sit: 1, drag: 1 },
-    chinchilla: { idle: 1, walk: 1, sit: 1, drag: 1 },
+    cat: { idle: 2 },
+    dog: { idle: 1 },
+    chinchilla: { idle: 1 },
   };
 
+  // この距離(px)以上動いたらクリックではなくドラッグとみなす
+  const DRAG_THRESHOLD_PX = 4;
+
+  const stage = document.querySelector(".stage");
   const sprite = document.getElementById("sprite");
+  let currentCharacter = "cat";
   let currentMotion = "idle";
 
-  function render(character, motion) {
-    const frameCount = FRAME_COUNTS[character]?.[motion] ?? 1;
+  function render() {
+    const frames = FRAME_COUNTS[currentCharacter];
+    // 画像がない動きは idle で代用する
+    const drawMotion = frames?.[currentMotion] ? currentMotion : "idle";
+    const frameCount = frames?.[drawMotion] ?? 1;
     // file://で開くため、先頭に「/」を付けない相対パスにしている
-    sprite.style.backgroundImage = `url(assets/${character}/${motion}.png)`;
+    sprite.style.backgroundImage = `url(assets/${currentCharacter}/${drawMotion}.png)`;
     sprite.style.setProperty("--frame-count", frameCount);
     sprite.classList.toggle("playing", frameCount > 1); // 1コマなら止め絵のまま
+    // CSSから「今の動き」を参照できるようにする(確認用・演出用)
+    document.body.dataset.motion = currentMotion;
   }
 
   function setCharacter(character) {
     if (!CHARACTERS.includes(character)) return;
-    render(character, currentMotion);
+    currentCharacter = character;
+    render();
   }
+
+  function setMotion(motion) {
+    if (!MOTIONS.includes(motion)) return;
+    currentMotion = motion;
+    render();
+  }
+
+  // --- クリックとドラッグの判定 ---
+  // CSSのdrag領域ではJSのマウスイベントが取れないため、ドラッグは自前で実装している。
+  // 動かなければクリック、しきい値以上動けばドラッグ。判定結果はmainに送る。
+  let press = null;
+
+  stage.addEventListener("pointerdown", (e) => {
+    stage.setPointerCapture(e.pointerId);
+    press = {
+      startX: e.screenX,
+      startY: e.screenY,
+      lastX: e.screenX,
+      lastY: e.screenY,
+      dragging: false,
+    };
+  });
+
+  stage.addEventListener("pointermove", (e) => {
+    if (!press) return;
+    if (!press.dragging) {
+      const moved = Math.hypot(e.screenX - press.startX, e.screenY - press.startY);
+      if (moved < DRAG_THRESHOLD_PX) return;
+      press.dragging = true;
+      window.mynPets?.sendMotionEvent("dragStart");
+    }
+    window.mynPets?.moveWindowBy(e.screenX - press.lastX, e.screenY - press.lastY);
+    press.lastX = e.screenX;
+    press.lastY = e.screenY;
+  });
+
+  stage.addEventListener("pointerup", () => {
+    if (!press) return;
+    window.mynPets?.sendMotionEvent(press.dragging ? "dragEnd" : "click");
+    press = null;
+  });
+
+  stage.addEventListener("pointercancel", () => {
+    if (press?.dragging) window.mynPets?.sendMotionEvent("dragEnd");
+    press = null;
+  });
 
   // Electron経由でなく、index.htmlをブラウザで直接開いた時の確認用
   if (!window.mynPets) {
-    setCharacter("cat");
+    render();
     return;
   }
 
-  // 起動時:今どのキャラかをメイン側に問い合わせる
-  window.mynPets.getCharacter().then(setCharacter).catch(() => setCharacter("cat"));
-  // 実行中:トレイで切り替えられたら呼ばれる
+  // 起動時:今どのキャラ・どの動きかをメイン側に問い合わせる
+  Promise.all([window.mynPets.getCharacter(), window.mynPets.getMotion()])
+    .then(([character, motion]) => {
+      if (CHARACTERS.includes(character)) currentCharacter = character;
+      if (MOTIONS.includes(motion)) currentMotion = motion;
+      render();
+    })
+    .catch(() => render());
+
+  // 実行中:トレイで切り替えられたら、動きが変わったら呼ばれる
   window.mynPets.onCharacterChange(setCharacter);
+  window.mynPets.onMotionChange(setMotion);
 })();

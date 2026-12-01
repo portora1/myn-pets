@@ -10,4 +10,22 @@ contextBridge.exposeInMainWorld("mynPets", {
       (_event, character: string) => callback(character),
     );
   },
+
+  getMotion: (): Promise<string> => ipcRenderer.invoke("motion:get"),
+  onMotionChange: (callback: (motion: string) => void): void => {
+    ipcRenderer.on(
+      "motion:changed",
+      (_event, motion: string) => callback(motion),
+    );
+  },
+
+  // 画面側で判定した click / dragStart / dragEnd を main に伝える
+  sendMotionEvent: (type: "click" | "dragStart" | "dragEnd"): void => {
+    ipcRenderer.send("motion:event", type);
+  },
+
+  // ドラッグ量(差分)だけウィンドウを動かしてもらう
+  moveWindowBy: (dx: number, dy: number): void => {
+    ipcRenderer.send("window:moveBy", dx, dy);
+  },
 });
