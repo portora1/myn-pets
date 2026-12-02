@@ -1,0 +1,13 @@
+body {
+  margin: 0;
+  padding: 24px;
+  background: #ffffff;
+  font-family: -apple-system, "Hiragino Sans", sans-serif;
+  color: #222;
+}
+
+h1 { font-size: 18px; margin: 0 0 16px; }
+.hint { color: #888; font-size: 13px; }
+@media (prefers-color-scheme: dark) {
+  body { background: #1e1e1e; color: #eee; }
+}

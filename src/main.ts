@@ -4,6 +4,7 @@ import { JsonSettingsRepository } from "./app/jsonSettings.ts";
 import { buildTray } from "./app/tray.ts";
 import { createMainWindow } from "./app/window.ts";
 import { createMotionState, isMotionEventType } from "./core/motion.ts";
+import { openSettingsWindow } from "./app/settingsWindow.ts";
 
 // Trayはガベージコレクションで消えないよう、モジュールスコープで保持する
 let tray: Tray | null = null;
@@ -47,7 +48,7 @@ void app.whenReady().then(async () => {
     },
     onOpenSettings: () => {
       // TODO: 設定ウィンドウ(public/settings.html)を開く
-      console.log("[tray] 設定画面は未実装です");
+      openSettingsWindow();
     },
   });
 });
