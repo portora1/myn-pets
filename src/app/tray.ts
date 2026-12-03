@@ -1,10 +1,6 @@
 import { Menu, nativeImage, Tray } from "electron";
 import { CHARACTER_ORDER, type CharacterId } from "../core/character.ts";
-import { switchCharacter } from "../core/switchCharacter.ts";
-import type {
-  Settings,
-  SettingsRepository,
-} from "../core/settingsRepository.ts";
+import type { Settings } from "../core/settingsRepository.ts";
 
 const LABELS: Record<CharacterId, string> = {
   cat: "Cat",
@@ -14,17 +10,16 @@ const LABELS: Record<CharacterId, string> = {
 
 export interface TrayOptions {
   iconPath: string;
-  repo: SettingsRepository;
+  // 起動時にどのキャラを選択済みにするかだけに使う
   initial: Settings;
-  onSwitch: (character: CharacterId) => void;
+  // 設定の保存は呼び出し側(main)の責任。トレイは「選ばれた」ことを伝えるだけ
+  onSwitch: (character: CharacterId) => void | Promise<void>;
   onOpenSettings: () => void;
 }
 
 export function buildTray(
-  { iconPath, repo, initial, onSwitch, onOpenSettings }: TrayOptions,
+  { iconPath, initial, onSwitch, onOpenSettings }: TrayOptions,
 ): Tray {
-  let current = initial;
-
   const source = nativeImage.createFromPath(iconPath);
   let tray: Tray;
   if (source.isEmpty()) {
@@ -46,11 +41,10 @@ export function buildTray(
       ...CHARACTER_ORDER.map((id) => ({
         label: LABELS[id],
         type: "radio" as const,
-        checked: id === current.character,
+        checked: id === initial.character,
         click: async () => {
           try {
-            current = await switchCharacter(repo, current, id);
-            onSwitch(id);
+            await onSwitch(id);
           } catch (err) {
             console.error("[tray] キャラクターの切り替えに失敗しました:", err);
           }

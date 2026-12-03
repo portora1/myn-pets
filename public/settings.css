@@ -5,9 +5,54 @@ body {
   font-family: -apple-system, "Hiragino Sans", sans-serif;
   color: #222;
 }
-
 h1 { font-size: 18px; margin: 0 0 16px; }
-.hint { color: #888; font-size: 13px; }
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+}
+.title { font-size: 14px; }
+.desc { font-size: 12px; color: #888; margin-top: 4px; line-height: 1.5; }
+
+/* トグル: OFF=灰色、ON=緑、つまみは白い丸 */
+.toggle { position: relative; flex: none; width: 50px; height: 30px; }
+.toggle input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+.track {
+  position: absolute;
+  inset: 0;
+  border-radius: 15px;
+  background: #e0e0e0;
+  transition: background 0.2s;
+}
+.track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s;
+}
+.toggle input:checked + .track { background: #4cd964; }
+.toggle input:checked + .track::after { transform: translateX(20px); }
+.toggle input:focus-visible + .track { outline: 2px solid #4c9aff; outline-offset: 2px; }
+.toggle input:disabled { cursor: default; }
+.toggle input:disabled + .track { opacity: 0.5; }
+
 @media (prefers-color-scheme: dark) {
-  body { background: #1e1e1e; color: #eee; }
+  body { background: #1e1e1e; color: #eee; } /* BACKGROUND_DARK と揃える */
+  .track { background: #555; }
 }

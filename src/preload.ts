@@ -28,4 +28,9 @@ contextBridge.exposeInMainWorld("mynPets", {
   moveWindowBy: (dx: number, dy: number): void => {
     ipcRenderer.send("window:moveBy", dx, dy);
   },
+
+  getSettings: (): Promise<{ character: string; showOnFullscreen: boolean }> =>
+    ipcRenderer.invoke("settings:get"),
+  updateSettings: (patch: { showOnFullscreen?: boolean }): Promise<void> =>
+    ipcRenderer.invoke("settings:update", patch),
 });

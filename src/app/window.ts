@@ -32,3 +32,13 @@ export function createMainWindow(): BrowserWindow {
 
   return win;
 }
+
+export function applyFullscreenVisibility(win: BrowserWindow, enabled: boolean): void {
+  if (enabled) {
+    win.setAlwaysOnTop(true, "screen-saver");
+    win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  } else {
+    win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
+    win.setAlwaysOnTop(true, "floating");
+  }
+}

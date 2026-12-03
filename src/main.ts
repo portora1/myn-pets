@@ -2,9 +2,11 @@ import { app, ipcMain, type Tray } from "electron";
 import * as path from "node:path";
 import { JsonSettingsRepository } from "./app/jsonSettings.ts";
 import { buildTray } from "./app/tray.ts";
-import { createMainWindow } from "./app/window.ts";
+import { createMainWindow, applyFullscreenVisibility } from "./app/window.ts";
 import { createMotionState, isMotionEventType } from "./core/motion.ts";
 import { openSettingsWindow } from "./app/settingsWindow.ts";
+import { parseSettings } from "./core/settingsRepository.ts";
+import { switchCharacter } from "./core/switchCharacter.ts";
 
 // Trayはガベージコレクションで消えないよう、モジュールスコープで保持する
 let tray: Tray | null = null;
@@ -13,6 +15,7 @@ let tray: Tray | null = null;
 app.on("window-all-closed", () => {});
 
 void app.whenReady().then(async () => {
+  app.dock?.hide();
   const repo = new JsonSettingsRepository(app.getPath("userData"));
   let settings = await repo.load();
 
@@ -20,6 +23,17 @@ void app.whenReady().then(async () => {
   ipcMain.handle("character:get", () => settings.character);
 
   const win = createMainWindow();
+
+  applyFullscreenVisibility(win, settings.showOnFullscreen);
+
+  ipcMain.handle("settings:get", () => settings);
+
+ipcMain.handle("settings:update", async (__filename, patch: unknown) => {
+  if (typeof patch !== "object" || patch === null) return;
+  settings = parseSettings({ ...settings, ...patch});
+  await repo.save(settings);
+  applyFullscreenVisibility(win, settings.showOnFullscreen);
+})
 
   const motion = createMotionState((newMotion) => 
     win.webContents.send("motion:changed", newMotion),
@@ -39,10 +53,9 @@ void app.whenReady().then(async () => {
 
   tray = buildTray({
     iconPath: path.join(__dirname, "..", "public", "assets", "tray-icon.png"),
-    repo,
     initial: settings,
-    onSwitch: (character) => {
-      settings = { ...settings, character };
+    onSwitch: async (character) => {
+      settings = await switchCharacter(repo, settings, character);
       // 既に開いている画面に、切り替えを即反映する
       win.webContents.send("character:changed", character);
     },
