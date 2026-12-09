@@ -1,0 +1,32 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript"],
+  "options": { "typeAware": true },
+  "env": { "browser": true, "node": true },
+  "ignorePatterns": ["dist", "release", "node_modules"],
+  "rules": {
+    "typescript/no-floating-promises": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/core/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "paths": [
+            { "name": "electron", "message": "core は Electron に依存しない" }
+          ],
+          "patterns": [
+            { "group": ["node:*", "../app/*"], "message": "core は Node.js / app に依存しない" }
+          ]
+        }]
+      }
+    },
+    {
+      "files": ["src/**/*.test.ts"],
+      "rules": {
+        "no-restricted-imports": "off",
+        "typescript/no-floating-promises": "off"
+      }
+    }
+  ]
+}

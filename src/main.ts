@@ -14,6 +14,11 @@ let tray: Tray | null = null;
 // トレイから操作するアプリなので、ウィンドウが閉じても終了しない
 app.on("window-all-closed", () => {});
 
+// 終了時にトレイを片付ける(変数を読むので、参照を持つ目的もそのまま果たせる)
+app.on("will-quit", () => {
+  tray?.destroy();
+});
+
 void app.whenReady().then(async () => {
   app.dock?.hide();
   const repo = new JsonSettingsRepository(app.getPath("userData"));
