@@ -1,5 +1,11 @@
 import { contextBridge, ipcRenderer } from "electron";
 
+type SettingsView = {
+  character: string;
+  showOnFullscreen: boolean;
+  sizePercent: number;
+};
+
 // 画面側(public/app.js)に公開するAPI。
 // Node.jsの機能そのものは渡さず、必要な操作だけを窓口として公開する。
 contextBridge.exposeInMainWorld("mynPets", {
@@ -29,8 +35,18 @@ contextBridge.exposeInMainWorld("mynPets", {
     ipcRenderer.send("window:moveBy", dx, dy);
   },
 
-  getSettings: (): Promise<{ character: string; showOnFullscreen: boolean }> =>
-    ipcRenderer.invoke("settings:get"),
-  updateSettings: (patch: { showOnFullscreen?: boolean }): Promise<void> =>
-    ipcRenderer.invoke("settings:update", patch),
+  getSettings: (): Promise<SettingsView> => ipcRenderer.invoke("settings:get"),
+  updateSettings: (
+    patch: {
+      character?: string;
+      showOnFullscreen?: boolean;
+      sizePercent?: number;
+    },
+  ): Promise<void> => ipcRenderer.invoke("settings:update", patch),
+  onSettingsChange: (callback: (settings: SettingsView) => void): void => {
+    ipcRenderer.on(
+      "settings:changed",
+      (_event, settings: SettingsView) => callback(settings),
+    );
+  },
 });

@@ -1,10 +1,12 @@
 import { BrowserWindow } from "electron";
+import { windowSizeFor } from "../core/displaySize";
 import * as path from "node:path";
 
-export function createMainWindow(): BrowserWindow {
+export function createMainWindow(sizePercent: number): BrowserWindow {
+  const { width, height } = windowSizeFor(sizePercent);
   const win = new BrowserWindow({
-    width: 100,
-    height: 100,
+    width,
+    height,
     frame: false,
     transparent: true,
     backgroundColor: "#00000000",
@@ -41,4 +43,17 @@ export function applyFullscreenVisibility(win: BrowserWindow, enabled: boolean):
     win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
     win.setAlwaysOnTop(true, "floating");
   }
+}
+
+// 表示サイズ(倍率%)をウィンドウの大きさに反映する。中心を保ったまま変える
+export function applyWindowSize(win: BrowserWindow, percent: number): void {
+  const { width, height } = windowSizeFor(percent);
+  const b = win.getBounds();
+  if (b.width === width && b.height === height) return;
+  win.setBounds({
+    x: Math.round(b.x + (b.width - width) / 2),
+    y: Math.round(b.y + (b.height - height) / 2),
+    width,
+    height,
+  });
 }

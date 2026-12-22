@@ -1,22 +1,25 @@
-import { app, ipcMain, type Tray } from "electron";
+import { app, ipcMain } from "electron";
 import * as path from "node:path";
 import { JsonSettingsRepository } from "./app/jsonSettings.ts";
-import { buildTray } from "./app/tray.ts";
-import { createMainWindow, applyFullscreenVisibility } from "./app/window.ts";
+import { buildTray, type TrayController } from "./app/tray.ts";
+import { createMainWindow, applyFullscreenVisibility, applyWindowSize } from "./app/window.ts";
 import { createMotionState, isMotionEventType } from "./core/motion.ts";
-import { openSettingsWindow } from "./app/settingsWindow.ts";
+import {
+  notifySettingsChanged,
+  openSettingsWindow,
+} from "./app/settingsWindow.ts";
 import { parseSettings } from "./core/settingsRepository.ts";
 import { switchCharacter } from "./core/switchCharacter.ts";
 
 // Trayはガベージコレクションで消えないよう、モジュールスコープで保持する
-let tray: Tray | null = null;
+let tray: TrayController | null = null;
 
 // トレイから操作するアプリなので、ウィンドウが閉じても終了しない
 app.on("window-all-closed", () => {});
 
 // 終了時にトレイを片付ける(変数を読むので、参照を持つ目的もそのまま果たせる)
 app.on("will-quit", () => {
-  tray?.destroy();
+  tray?.tray.destroy();
 });
 
 void app.whenReady().then(async () => {
@@ -27,18 +30,35 @@ void app.whenReady().then(async () => {
   // 画面側が起動時に「今どのキャラか」を問い合わせるための窓口
   ipcMain.handle("character:get", () => settings.character);
 
-  const win = createMainWindow();
+  const win = createMainWindow(settings.sizePercent);
 
   applyFullscreenVisibility(win, settings.showOnFullscreen);
+  // 設定の保存は1つずつ順番に行う(スライダーの連続更新で、書き込みが重ならないように)
+  let saving: Promise<void> = Promise.resolve();
+  const persist = (): Promise<void> => {
+    saving = saving
+      .then(() => repo.save(settings))
+      .catch((err) => console.error("[settings] 保存に失敗:", err));
+    return saving;
+  };
 
   ipcMain.handle("settings:get", () => settings);
 
-ipcMain.handle("settings:update", async (__filename, patch: unknown) => {
-  if (typeof patch !== "object" || patch === null) return;
-  settings = parseSettings({ ...settings, ...patch});
-  await repo.save(settings);
-  applyFullscreenVisibility(win, settings.showOnFullscreen);
-})
+  ipcMain.handle("settings:update", async (_e, patch: unknown) => {
+    if (typeof patch !== "object" || patch === null) return;
+    const previousCharacter = settings.character;
+    settings = parseSettings({ ...settings, ...patch });
+    // 先に画面へ反映し、保存は後から行う(操作の手応えを優先する)
+    applyFullscreenVisibility(win, settings.showOnFullscreen);
+    applyWindowSize(win, settings.sizePercent);
+    win.webContents.send("settings:changed", settings);
+    notifySettingsChanged(settings);
+    if (settings.character !== previousCharacter) {
+      win.webContents.send("character:changed", settings.character);
+      tray?.setCharacter(settings.character);
+    }
+    await persist();
+  });
 
   const motion = createMotionState((newMotion) => 
     win.webContents.send("motion:changed", newMotion),
@@ -63,6 +83,7 @@ ipcMain.handle("settings:update", async (__filename, patch: unknown) => {
       settings = await switchCharacter(repo, settings, character);
       // 既に開いている画面に、切り替えを即反映する
       win.webContents.send("character:changed", character);
+      notifySettingsChanged(settings);
     },
     onOpenSettings: () => {
       // TODO: 設定ウィンドウ(public/settings.html)を開く

@@ -1,7 +1,7 @@
 = MYNPets ~Mellow Your Nook~
 :toc:
 :source-highlighter: rouge
-:revdate: 2026-12-08
+:revdate: 2026-12-22
 :status: 作成中
 :subtitle:  お気に入りの空間を、もっと心地よく。
 
@@ -42,7 +42,7 @@
 * `frame: false` / `transparent: true` — 枠なし、背景透過
 * `alwaysOnTop: true` / `skipTaskbar: true` — 常に最前面、タスクバーに出さない
 * `show: false` + `ready-to-show` で `showInactive()` — フォーカスを奪わずに表示
-* サイズは100x100
+* 初期サイズは `createMainWindow(settings.sizePercent)` で設定済みの倍率から決める。再起動後もウィンドウと画像の大きさを揃える
 * 表示位置は**常に画面中央**。位置の保存・復元はやらない
 ** ドラッグイベントを発生させやすく、複数画面での考慮やエラー処理も要らなくなるため
 * クリックスルー(猫の上だけクリックを受ける)は未実装
@@ -90,18 +90,20 @@ win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 
 | `character` | `cat` | 表示するキャラクター
 | `showOnFullscreen` | `false` | 全画面のアプリの上にも表示するか
+| `sizePercent` | `100` | 表示サイズ(50〜200%)
 |===
 
 * 読み込み時も更新時も、`parseSettings` を通す。型が違う値や欠けた項目は既定値になる
 * 保存先は、ユーザーデータフォルダの `settings.json`(`npm start` では `~/Library/Application Support/myn-pets/`、`.app` では `MYN Pets`)
 * **設定の持ち主は `main.ts` の `settings` 変数1か所だけ**。トレイが古い値を抱えて保存し、別の設定を上書きする問題があったため、トレイは「選ばれた」ことを伝えるだけにして、保存はmainが行う
 * 設定画面は別の `BrowserWindow`(枠あり・不透明)で、同時に1つだけ開く
+* 設定画面の上部にはブラウザ風のキャラクタータブ(Cat / Dog / Chinchilla)を置く。タブを選ぶと `settings.character` を更新し、メイン画面とトレイの選択も同期する
 * 設定画面の開閉時に白く光らないよう、`show: false` + `ready-to-show` と `backgroundColor`(ライト/ダークに追従)を指定している
 
 === キャラクター切り替え設計
 * アプリは1つに統一(犬・猫・チンチラごとにexeを分けない)
 * `public/assets/dog/`, `cat/`, `chinchilla/` のように、キャラクターごとにフォルダを分ける
-* 切り替えはトレイメニュー(ラジオ項目)。順番は cat → dog → chinchilla
+* 切り替えはトレイメニュー(ラジオ項目)と設定画面のタブ。順番は cat → dog → chinchilla
 * 選んだキャラクターは `settings.json` に保存し、次回起動時に復元する
 
 === IPCチャンネル一覧
@@ -161,7 +163,6 @@ win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 === 今後の課題
 * 本番素材の差し替え(dog / chinchilla、catのwalk・drag など)
 * 設定項目の追加
-** 表示サイズを調整できるようにする
 ** ログイン時の自動起動
 ** キャラクターが暴れ回るなどの状態(モード)の切り替え
 * walkの動き(画面内を動く)、放置したときの自動遷移(sit など)

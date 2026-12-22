@@ -34,3 +34,6 @@ html, body {
 
 body[data-motion="walk"] .sprite { translate: 0 -6px; }
 body[data-motion="drag"] .sprite { transform: rotate(-8deg); }
+/* 表示サイズ: .stage は100px固定にして、app.js が transform で拡大する */
+html, body { margin: 0; overflow: hidden; }
+.stage { width: 100px; height: 100px; }

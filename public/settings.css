@@ -1,11 +1,45 @@
+:root { --track-off: #e0e0e0; --on: #4cd964; }
+
 body {
   margin: 0;
-  padding: 24px;
-  background: #ffffff;
+  background: #ffffff; /* settingsWindow.ts の BACKGROUND_LIGHT と揃える */
   font-family: -apple-system, "Hiragino Sans", sans-serif;
   color: #222;
 }
+.panel { padding: 24px; }
 h1 { font-size: 18px; margin: 0 0 16px; }
+
+.tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 44px;
+  padding: 8px 12px 0;
+  box-sizing: border-box;
+  background: #ececec;
+  border-bottom: 1px solid #d0d0d0;
+}
+.tab {
+  height: 36px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: #666;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.tab[aria-selected="true"] {
+  position: relative;
+  z-index: 1;
+  background: #ffffff;
+  border-color: #d0d0d0;
+  color: #222;
+}
+.tab:focus-visible { outline: 2px solid #4c9aff; outline-offset: -2px; }
+.tab:disabled { cursor: default; opacity: 0.5; }
 
 .row {
   display: flex;
@@ -14,6 +48,8 @@ h1 { font-size: 18px; margin: 0 0 16px; }
   gap: 16px;
   padding: 12px 0;
 }
+.row + .row { border-top: 1px solid rgba(128, 128, 128, 0.25); }
+.row.stack { flex-direction: column; align-items: stretch; gap: 12px; }
 .title { font-size: 14px; }
 .desc { font-size: 12px; color: #888; margin-top: 4px; line-height: 1.5; }
 
@@ -31,7 +67,7 @@ h1 { font-size: 18px; margin: 0 0 16px; }
   position: absolute;
   inset: 0;
   border-radius: 15px;
-  background: #e0e0e0;
+  background: var(--track-off);
   transition: background 0.2s;
 }
 .track::after {
@@ -46,13 +82,63 @@ h1 { font-size: 18px; margin: 0 0 16px; }
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   transition: transform 0.2s;
 }
-.toggle input:checked + .track { background: #4cd964; }
+.toggle input:checked + .track { background: var(--on); }
 .toggle input:checked + .track::after { transform: translateX(20px); }
 .toggle input:focus-visible + .track { outline: 2px solid #4c9aff; outline-offset: 2px; }
 .toggle input:disabled { cursor: default; }
 .toggle input:disabled + .track { opacity: 0.5; }
 
+/* サイズ: スライダー + 数字入力。トグルと同じ配色・つまみにそろえる */
+.size-control { display: flex; align-items: center; gap: 16px; }
+.size-number { display: flex; align-items: center; gap: 6px; flex: none; font-size: 14px; }
+.size-number input {
+  width: 64px;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid #d0d0d0;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+}
+.size-number input:focus-visible { outline: 2px solid #4c9aff; outline-offset: 1px; }
+.size-number input:disabled { opacity: 0.5; }
+
+input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  margin: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  /* --fill は settings.js が値に合わせて入れる(左側を緑で塗る) */
+  background: linear-gradient(to right, var(--on) var(--fill, 50%), var(--track-off) var(--fill, 50%));
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -10px; /* (トラックの高さ6 - つまみ26) / 2 */
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid #4c9aff; }
+input[type="range"]:disabled { cursor: default; opacity: 0.5; }
+
 @media (prefers-color-scheme: dark) {
+  :root { --track-off: #555; }
   body { background: #1e1e1e; color: #eee; } /* BACKGROUND_DARK と揃える */
-  .track { background: #555; }
+  .tabs { background: #2b2b2b; border-bottom-color: #555; }
+  .tab { color: #bbb; }
+  .tab[aria-selected="true"] { background: #1e1e1e; border-color: #555; color: #eee; }
+  .size-number input { background: #2b2b2b; border-color: #555; }
 }

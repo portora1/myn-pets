@@ -17,9 +17,14 @@ export interface TrayOptions {
   onOpenSettings: () => void;
 }
 
+export interface TrayController {
+  tray: Tray;
+  setCharacter(character: CharacterId): void;
+}
+
 export function buildTray(
   { iconPath, initial, onSwitch, onOpenSettings }: TrayOptions,
-): Tray {
+): TrayController {
   const source = nativeImage.createFromPath(iconPath);
   let tray: Tray;
   if (source.isEmpty()) {
@@ -36,25 +41,28 @@ export function buildTray(
   }
   tray.setToolTip("MYN Pets");
 
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      ...CHARACTER_ORDER.map((id) => ({
-        label: LABELS[id],
-        type: "radio" as const,
-        checked: id === initial.character,
-        click: async () => {
-          try {
-            await onSwitch(id);
-          } catch (err) {
-            console.error("[tray] キャラクターの切り替えに失敗しました:", err);
-          }
-        },
-      })),
-      { type: "separator" as const },
-      { label: "設定...", click: onOpenSettings },
-      { label: "終了", role: "quit" as const },
-    ]),
-  );
+  const setCharacter = (character: CharacterId): void => {
+    tray.setContextMenu(
+      Menu.buildFromTemplate([
+        ...CHARACTER_ORDER.map((id) => ({
+          label: LABELS[id],
+          type: "radio" as const,
+          checked: id === character,
+          click: async () => {
+            try {
+              await onSwitch(id);
+            } catch (err) {
+              console.error("[tray] キャラクターの切り替えに失敗しました:", err);
+            }
+          },
+        })),
+        { type: "separator" as const },
+        { label: "設定...", click: onOpenSettings },
+        { label: "終了", role: "quit" as const },
+      ]),
+    );
+  };
 
-  return tray;
+  setCharacter(initial.character);
+  return { tray, setCharacter };
 }

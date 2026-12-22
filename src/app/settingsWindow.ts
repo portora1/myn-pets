@@ -1,5 +1,6 @@
 import { BrowserWindow, nativeTheme } from "electron";
 import * as path from "node:path";
+import type { Settings } from "../core/settingsRepository.ts";
 
 let win: BrowserWindow | null = null;
 
@@ -9,6 +10,12 @@ const BACKGROUND_DARK = "#1e1e1e";
 
 function backgroundColor(): string {
   return nativeTheme.shouldUseDarkColors ? BACKGROUND_DARK : BACKGROUND_LIGHT;
+}
+
+export function notifySettingsChanged(settings: Settings): void {
+  if (win && !win.isDestroyed()) {
+    win.webContents.send("settings:changed", settings);
+  }
 }
 
 // 設定ウィンドウは同時に1つだけ。開いていれば前面に出すだけにする

@@ -44,6 +44,14 @@
     render();
   }
 
+  // 表示サイズ(倍率%)。ウィンドウの大きさはmain側が変えるので、
+  // ここでは中身を左上を基点に拡大・縮小して、ウィンドウいっぱいに合わせる
+  function setSize(percent) {
+    if (typeof percent !== "number" || !Number.isFinite(percent)) return;
+    stage.style.transformOrigin = "0 0";
+    stage.style.transform = `scale(${percent / 100})`;
+  }
+
   // --- クリックとドラッグの判定 ---
   // CSSのdrag領域ではJSのマウスイベントが取れないため、ドラッグは自前で実装している。
   // 動かなければクリック、しきい値以上動けばドラッグ。判定結果はmainに送る。
@@ -90,16 +98,22 @@
     return;
   }
 
-  // 起動時:今どのキャラ・どの動きかをメイン側に問い合わせる
-  Promise.all([window.mynPets.getCharacter(), window.mynPets.getMotion()])
-    .then(([character, motion]) => {
+  // 起動時:今どのキャラ・どの動き・どのサイズかをメイン側に問い合わせる
+  Promise.all([
+    window.mynPets.getCharacter(),
+    window.mynPets.getMotion(),
+    window.mynPets.getSettings(),
+  ])
+    .then(([character, motion, settings]) => {
       if (CHARACTERS.includes(character)) currentCharacter = character;
       if (MOTIONS.includes(motion)) currentMotion = motion;
+      setSize(settings?.sizePercent);
       render();
     })
     .catch(() => render());
 
-  // 実行中:トレイで切り替えられたら、動きが変わったら呼ばれる
+  // 実行中:トレイで切り替えられたら、動きやサイズが変わったら呼ばれる
   window.mynPets.onCharacterChange(setCharacter);
   window.mynPets.onMotionChange(setMotion);
+  window.mynPets.onSettingsChange((settings) => setSize(settings.sizePercent));
 })();

@@ -10,20 +10,42 @@
     <link rel="stylesheet" href="settings.css" />
   </head>
   <body>
-    <h1>設定</h1>
+    <nav class="tabs" role="tablist" aria-label="キャラクター">
+      <button class="tab" id="cat-tab" type="button" role="tab" aria-selected="true" aria-controls="settings-panel" data-character="cat" disabled>Cat</button>
+      <button class="tab" id="dog-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel" data-character="dog" tabindex="-1" disabled>Dog</button>
+      <button class="tab" id="chinchilla-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel" data-character="chinchilla" tabindex="-1" disabled>Chinchilla</button>
+    </nav>
 
-    <section class="row">
-      <div class="text">
-        <div class="title">全画面のアプリの上にも表示する</div>
-        <div class="desc">
-          オンにすると、ブラウザや動画などを全画面にしている間も表示されます。
+    <main class="panel" id="settings-panel" role="tabpanel" aria-labelledby="cat-tab">
+      <h1>設定</h1>
+
+      <section class="row stack">
+        <div class="text">
+          <div class="title">表示サイズ</div>
+          <div class="desc" id="size-description">猫の大きさを、50% から 200% の範囲で変えられます。</div>
         </div>
-      </div>
-      <label class="toggle">
-        <input type="checkbox" id="show-on-fullscreen" role="switch" disabled />
-        <span class="track"></span>
-      </label>
-    </section>
+        <div class="size-control">
+          <input type="range" id="size-slider" min="50" max="200" step="1" value="100" aria-label="表示サイズ" disabled />
+          <div class="size-number">
+            <input type="number" id="size-number" min="50" max="200" step="1" value="100" aria-label="表示サイズ(%)" disabled />
+            <span>%</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="row">
+        <div class="text">
+          <div class="title">全画面のアプリの上にも表示する</div>
+          <div class="desc">
+            オンにすると、ブラウザや動画などを全画面にしている間も表示されます。
+          </div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="show-on-fullscreen" role="switch" disabled />
+          <span class="track"></span>
+        </label>
+      </section>
+    </main>
 
     <script src="settings.js"></script>
   </body>

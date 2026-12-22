@@ -6,7 +6,12 @@
   },
   "customizations": {
     "vscode": {
-      "extensions": ["asciidoctor.asciidoctor-vscode", "denoland.vscode-deno"]
+      "extensions": [
+        "asciidoctor.asciidoctor-vscode",
+        "denoland.vscode-deno",
+        "GitHub.copilot",
+        "GitHub.copilot-chat"
+      ]
     }
   }
 }

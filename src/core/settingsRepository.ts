@@ -1,22 +1,19 @@
-// core層: ここにはインターフェースと型だけを置く。
-// 実際にどう保存するか(JSONファイル、将来的にSQLite等)はapp層の責務。
-
 import type { CharacterId } from "./character.ts";
-import {isCharacterId} from "./character.ts"
+import { isCharacterId } from "./character.ts";
+import { clampSizePercent, DEFAULT_SIZE_PERCENT } from "./displaySize.ts";
 
-export interface Settings {
+export type Settings = {
   character: CharacterId;
+  // 全画面表示のアプリの上にも表示するか
   showOnFullscreen: boolean;
-  // 将来の拡張ポイント(今はまだ使わない):
-  // windowX?: number;
-  // windowY?: number;
-  // windowSize?: "small" | "medium" | "large";
-  // mode?: "default" | "sleep" | "focus";
-}
+  // 表示サイズ(倍率%。50〜200)
+  sizePercent: number;
+};
 
 export const DEFAULT_SETTINGS: Settings = {
   character: "cat",
   showOnFullscreen: false,
+  sizePercent: DEFAULT_SIZE_PERCENT,
 };
 
 export interface SettingsRepository {
@@ -24,14 +21,22 @@ export interface SettingsRepository {
   save(settings: Settings): Promise<void>;
 }
 
-export function parseSettings( raw: unknown ): Settings {
+// 外から来た値(設定ファイル、画面からの更新)を、安全な Settings に直す。
+// 不正な値や欠けた項目は既定値になる。知らない項目は捨てる。
+export function parseSettings(raw: unknown): Settings {
   const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
   return {
     character:
       typeof r.character === "string" && isCharacterId(r.character)
-        ? r.character : DEFAULT_SETTINGS.character,
+        ? r.character
+        : DEFAULT_SETTINGS.character,
     showOnFullscreen:
       typeof r.showOnFullscreen === "boolean"
-        ? r.showOnFullscreen : DEFAULT_SETTINGS.showOnFullscreen,
+        ? r.showOnFullscreen
+        : DEFAULT_SETTINGS.showOnFullscreen,
+    sizePercent:
+      typeof r.sizePercent === "number" && Number.isFinite(r.sizePercent)
+        ? clampSizePercent(r.sizePercent)
+        : DEFAULT_SETTINGS.sizePercent,
   };
 }
