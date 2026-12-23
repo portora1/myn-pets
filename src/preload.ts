@@ -1,9 +1,14 @@
 import { contextBridge, ipcRenderer } from "electron";
 
+type CharacterSettingsView = {
+  sizePercent: number;
+  walkMode: "stationary" | "followCursor";
+};
+
 type SettingsView = {
   character: string;
   showOnFullscreen: boolean;
-  sizePercent: number;
+  characterSettings: Record<string, CharacterSettingsView>;
 };
 
 // 画面側(public/app.js)に公開するAPI。
@@ -34,6 +39,12 @@ contextBridge.exposeInMainWorld("mynPets", {
   moveWindowBy: (dx: number, dy: number): void => {
     ipcRenderer.send("window:moveBy", dx, dy);
   },
+  onDirectionChange: (callback: (direction: "left" | "right") => void): void => {
+    ipcRenderer.on(
+      "window:direction",
+      (_event, direction: "left" | "right") => callback(direction),
+    );
+  },
 
   getSettings: (): Promise<SettingsView> => ipcRenderer.invoke("settings:get"),
   updateSettings: (
@@ -41,6 +52,7 @@ contextBridge.exposeInMainWorld("mynPets", {
       character?: string;
       showOnFullscreen?: boolean;
       sizePercent?: number;
+      walkMode?: "stationary" | "followCursor";
     },
   ): Promise<void> => ipcRenderer.invoke("settings:update", patch),
   onSettingsChange: (callback: (settings: SettingsView) => void): void => {

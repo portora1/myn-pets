@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
-import { DEFAULT_SETTINGS, parseSettings } from "./settingsRepository.ts";
+import {
+  applySettingsPatch,
+  DEFAULT_SETTINGS,
+  parseSettings,
+} from "./settingsRepository.ts";
 
 test("空やnullは既定値になる", () => {
   assert.deepEqual(parseSettings({}), DEFAULT_SETTINGS);
@@ -8,19 +12,36 @@ test("空やnullは既定値になる", () => {
   assert.deepEqual(parseSettings("x"), DEFAULT_SETTINGS);
 });
 
-test("正しい値はそのまま使われる", () => {
+test("キャラクター別の設定を読み込む", () => {
   assert.deepEqual(
-    parseSettings({ character: "dog", showOnFullscreen: true, sizePercent: 150 }),
-    { character: "dog", showOnFullscreen: true, sizePercent: 150 },
+    parseSettings({
+      character: "dog",
+      showOnFullscreen: true,
+      characterSettings: {
+        cat: { sizePercent: 120, walkMode: "followCursor" },
+        dog: { sizePercent: 150, walkMode: "stationary" },
+        chinchilla: { sizePercent: 80, walkMode: "followCursor" },
+      },
+    }),
+    {
+      character: "dog",
+      showOnFullscreen: true,
+      characterSettings: {
+        cat: { sizePercent: 120, walkMode: "followCursor" },
+        dog: { sizePercent: 150, walkMode: "stationary" },
+        chinchilla: { sizePercent: 80, walkMode: "followCursor" },
+      },
+    },
   );
 });
 
-test("昔の設定ファイル(characterだけ)でも、他の項目は既定値で埋まる", () => {
-  assert.deepEqual(parseSettings({ character: "chinchilla" }), {
-    character: "chinchilla",
-    showOnFullscreen: false,
-    sizePercent: 100,
-  });
+test("昔の設定ファイルの sizePercent を全キャラクターへ移行する", () => {
+  const settings = parseSettings({ character: "chinchilla", sizePercent: 150 });
+  assert.equal(settings.character, "chinchilla");
+  assert.equal(settings.characterSettings.cat.sizePercent, 150);
+  assert.equal(settings.characterSettings.dog.sizePercent, 150);
+  assert.equal(settings.characterSettings.chinchilla.sizePercent, 150);
+  assert.equal(settings.characterSettings.cat.walkMode, "stationary");
 });
 
 test("型が違う値は既定値になる", () => {
@@ -31,14 +52,41 @@ test("型が違う値は既定値になる", () => {
 });
 
 test("sizePercent: 範囲外は端の値、小数は四捨五入", () => {
-  assert.equal(parseSettings({ sizePercent: 300 }).sizePercent, 200);
-  assert.equal(parseSettings({ sizePercent: 10 }).sizePercent, 50);
-  assert.equal(parseSettings({ sizePercent: 75.6 }).sizePercent, 76);
+  const settings = parseSettings({
+    characterSettings: {
+      cat: { sizePercent: 300 },
+      dog: { sizePercent: 10 },
+      chinchilla: { sizePercent: 75.6 },
+    },
+  });
+  assert.equal(settings.characterSettings.cat.sizePercent, 200);
+  assert.equal(settings.characterSettings.dog.sizePercent, 50);
+  assert.equal(settings.characterSettings.chinchilla.sizePercent, 76);
 });
 
 test("sizePercent: NaN や Infinity は既定値になる", () => {
-  assert.equal(parseSettings({ sizePercent: Number.NaN }).sizePercent, 100);
-  assert.equal(parseSettings({ sizePercent: Number.POSITIVE_INFINITY }).sizePercent, 100);
+  const settings = parseSettings({
+    characterSettings: {
+      cat: { sizePercent: Number.NaN },
+      dog: { sizePercent: Number.POSITIVE_INFINITY },
+    },
+  });
+  assert.equal(settings.characterSettings.cat.sizePercent, 100);
+  assert.equal(settings.characterSettings.dog.sizePercent, 100);
+});
+
+test("キャラクター別の設定だけを更新する", () => {
+  const settings = applySettingsPatch(DEFAULT_SETTINGS, {
+    character: "dog",
+    sizePercent: 150,
+    walkMode: "followCursor",
+  });
+  assert.equal(settings.character, "dog");
+  assert.deepEqual(settings.characterSettings.dog, {
+    sizePercent: 150,
+    walkMode: "followCursor",
+  });
+  assert.deepEqual(settings.characterSettings.cat, DEFAULT_SETTINGS.characterSettings.cat);
 });
 
 test("知らない項目は捨てられる", () => {

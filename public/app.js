@@ -6,7 +6,7 @@
   // 書いていない動きは idle の画像で代用する。
   // 新しい画像が届いたら、ここに「動き: コマ数」を足せば使われる。
   const FRAME_COUNTS = {
-    cat: { idle: 2 },
+    cat: { idle: 2, walk: 2, drag: 1 },
     dog: { idle: 1 },
     chinchilla: { idle: 1 },
   };
@@ -18,6 +18,7 @@
   const sprite = document.getElementById("sprite");
   let currentCharacter = "cat";
   let currentMotion = "idle";
+  let currentWalkMode = "stationary";
 
   function render() {
     const frames = FRAME_COUNTS[currentCharacter];
@@ -41,7 +42,21 @@
   function setMotion(motion) {
     if (!MOTIONS.includes(motion)) return;
     currentMotion = motion;
+    if (motion === "drag" || currentWalkMode === "stationary") {
+      setDirection("left");
+    }
     render();
+  }
+
+  function setWalkMode(walkMode) {
+    if (walkMode !== "stationary" && walkMode !== "followCursor") return;
+    currentWalkMode = walkMode;
+    if (walkMode === "stationary") setDirection("left");
+  }
+
+  function setDirection(direction) {
+    if (direction !== "left" && direction !== "right") return;
+    sprite.style.transform = direction === "right" ? "scaleX(-1)" : "scaleX(1)";
   }
 
   // 表示サイズ(倍率%)。ウィンドウの大きさはmain側が変えるので、
@@ -107,7 +122,9 @@
     .then(([character, motion, settings]) => {
       if (CHARACTERS.includes(character)) currentCharacter = character;
       if (MOTIONS.includes(motion)) currentMotion = motion;
-      setSize(settings?.sizePercent);
+      const characterSettings = settings?.characterSettings?.[currentCharacter];
+      setSize(characterSettings?.sizePercent);
+      setWalkMode(characterSettings?.walkMode);
       render();
     })
     .catch(() => render());
@@ -115,5 +132,10 @@
   // 実行中:トレイで切り替えられたら、動きやサイズが変わったら呼ばれる
   window.mynPets.onCharacterChange(setCharacter);
   window.mynPets.onMotionChange(setMotion);
-  window.mynPets.onSettingsChange((settings) => setSize(settings.sizePercent));
+  window.mynPets.onDirectionChange(setDirection);
+  window.mynPets.onSettingsChange((settings) => {
+    const characterSettings = settings.characterSettings?.[settings.character];
+    setSize(characterSettings?.sizePercent);
+    setWalkMode(characterSettings?.walkMode);
+  });
 })();

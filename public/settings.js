@@ -12,6 +12,7 @@
   };
 
   const toggle = document.getElementById("show-on-fullscreen");
+  const walkToggle = document.getElementById("walk-mode");
   const slider = document.getElementById("size-slider");
   const number = document.getElementById("size-number");
   const sizeDescription = document.getElementById("size-description");
@@ -41,10 +42,13 @@
   }
 
   function applySettings(settings) {
+    const characterSettings = settings.characterSettings?.[settings.character];
     toggle.checked = settings.showOnFullscreen;
-    showSize(settings.sizePercent);
+    showSize(characterSettings?.sizePercent ?? 100);
+    walkToggle.checked = characterSettings?.walkMode === "followCursor";
     selectCharacter(settings.character);
     toggle.disabled = false;
+    walkToggle.disabled = false;
     slider.disabled = false;
     number.disabled = false;
     tabs.forEach((tab) => { tab.disabled = false; });
@@ -91,6 +95,12 @@
 
   toggle.addEventListener("change", () => {
     api.updateSettings({ showOnFullscreen: toggle.checked });
+  });
+
+  walkToggle.addEventListener("change", () => {
+    api.updateSettings({
+      walkMode: walkToggle.checked ? "followCursor" : "stationary",
+    });
   });
 
   // スライダー: 動かしている間もリアルタイムに反映する
