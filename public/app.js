@@ -6,10 +6,14 @@
   // 書いていない動きは idle の画像で代用する。
   // 新しい画像が届いたら、ここに「動き: コマ数」を足せば使われる。
   const FRAME_COUNTS = {
-    cat: { idle: 2, walk: 2, drag: 1 },
+    cat: { idle: 2, walk: 2, drag: 1, wink: 1 },
     dog: { idle: 1 },
     chinchilla: { idle: 1 },
   };
+
+  const WINK_MIN_INTERVAL_MS = 8000;
+  const WINK_MAX_INTERVAL_MS = 20000;
+  const WINK_DURATION_MS = 500;
 
   // この距離(px)以上動いたらクリックではなくドラッグとみなす
   const DRAG_THRESHOLD_PX = 4;
@@ -19,11 +23,16 @@
   let currentCharacter = "cat";
   let currentMotion = "idle";
   let currentWalkMode = "stationary";
+  let isWinking = false;
+  let winkTimer = null;
+  let winkEndTimer = null;
 
   function render() {
     const frames = FRAME_COUNTS[currentCharacter];
     // 画像がない動きは idle で代用する
-    const drawMotion = frames?.[currentMotion] ? currentMotion : "idle";
+    const drawMotion = isWinking && frames?.wink
+      ? "wink"
+      : frames?.[currentMotion] ? currentMotion : "idle";
     const frameCount = frames?.[drawMotion] ?? 1;
     // file://で開くため、先頭に「/」を付けない相対パスにしている
     sprite.style.backgroundImage = `url(assets/${currentCharacter}/${drawMotion}.png)`;
@@ -33,19 +42,52 @@
     document.body.dataset.motion = currentMotion;
   }
 
+  function stopWink() {
+    if (winkTimer) clearTimeout(winkTimer);
+    if (winkEndTimer) clearTimeout(winkEndTimer);
+    winkTimer = null;
+    winkEndTimer = null;
+    isWinking = false;
+  }
+
+  function scheduleWink() {
+    if (winkTimer) clearTimeout(winkTimer);
+    winkTimer = null;
+    if (currentMotion !== "idle" || !FRAME_COUNTS[currentCharacter]?.wink) return;
+
+    const interval = WINK_MIN_INTERVAL_MS + Math.random()
+      * (WINK_MAX_INTERVAL_MS - WINK_MIN_INTERVAL_MS);
+    winkTimer = setTimeout(() => {
+      winkTimer = null;
+      if (currentMotion !== "idle") return;
+      isWinking = true;
+      render();
+      winkEndTimer = setTimeout(() => {
+        winkEndTimer = null;
+        isWinking = false;
+        render();
+        scheduleWink();
+      }, WINK_DURATION_MS);
+    }, interval);
+  }
+
   function setCharacter(character) {
     if (!CHARACTERS.includes(character)) return;
     currentCharacter = character;
+    stopWink();
     render();
+    scheduleWink();
   }
 
   function setMotion(motion) {
     if (!MOTIONS.includes(motion)) return;
     currentMotion = motion;
+    stopWink();
     if (motion === "drag" || currentWalkMode === "stationary") {
       setDirection("left");
     }
     render();
+    scheduleWink();
   }
 
   function setWalkMode(walkMode) {
@@ -110,6 +152,7 @@
   // Electron経由でなく、index.htmlをブラウザで直接開いた時の確認用
   if (!window.mynPets) {
     render();
+    scheduleWink();
     return;
   }
 
@@ -126,8 +169,12 @@
       setSize(characterSettings?.sizePercent);
       setWalkMode(characterSettings?.walkMode);
       render();
+      scheduleWink();
     })
-    .catch(() => render());
+    .catch(() => {
+      render();
+      scheduleWink();
+    });
 
   // 実行中:トレイで切り替えられたら、動きやサイズが変わったら呼ばれる
   window.mynPets.onCharacterChange(setCharacter);
