@@ -37,10 +37,14 @@ GUIは動かせないので、画面に関わる変更は `npm start` での確�
 - importは `.ts` 拡張子付きで書く(例: `../core/motion.ts`)
 - IPCチャンネル名は `main.ts` と `preload.ts` の2か所に書く。**大文字・小文字まで同じにする**(ずれると「No handler registered」になる)。一覧は `docs/note.adoc`
 - 設定の持ち主は `main.ts` の `settings` 変数1か所だけ。保存は `main.ts` から `repo.save` で行い、トレイなど他の場所に設定のコピーを持たせない(古い値で上書きするため)
-- 外から来た設定の値は、必ず `parseSettings`(`core/settingsRepository.ts`)を通す
+- `characterSettings` にキャラクターごとの `sizePercent` と `walkMode` を持たせる。`settings.character` は選択中キャラクターで、更新は `applySettingsPatch` を通す
+- 外から来た設定の値は、必ず `parseSettings`(`core/settingsRepository.ts`)を通す。古いトップレベルの `sizePercent` は全キャラクターへ移行する
 - 動きの状態遷移は `core/motion.ts` の純粋関数に置く。乱数や時刻は外から渡す
 - クリックとドラッグは、画面側のpointerイベントで判定する。CSSの `-webkit-app-region: drag` はJSにマウスイベントを渡さないので、戻さない
+- `walk` の移動方法は `walkMode`(`stationary` / `followCursor`)で分ける。`followCursor`ではmain側がカーソルへ追従し、画面側へ左右方向を通知する
+- `walk.png` は左向きで用意する。右へ移動する時だけ `scaleX(-1)` を適用し、`stationary` / `drag`では左向きに戻す
 - `public/app.js` の `FRAME_COUNTS` には、画像がある動きだけを書く(ない動きはidleで代用される)
+- `wink.png` は `idle` 状態だけで低頻度表示する。`walk` / `drag`へ切り替わったらタイマーを止める
 - スプライトシートは、全コマを同じサイズで横一列に並べた1枚のPNGにする
 - 全画面アプリの上に出すには `app.dock?.hide()` が必要。外さない
 
